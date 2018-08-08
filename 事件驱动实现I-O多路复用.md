@@ -23,3 +23,102 @@
 ### `select`的缺点是默认只支持1024个连接，而且不会返回是哪些连接接收到了的数据，`poll`解除了限制，但其它没什么长进，而`epoll`具有所有的优点，目前应用最广泛,不过不支持Windows
 
 #### `select`实现多路复用
+```python
+import socket, select, queue
+
+server = socket.socket()
+server.setblocking(False)  #将服务器端设置为非阻塞模式
+server.bind(('localhost', 6080))
+server.listen(50)
+
+client_in = [server,]  #这个列表用于让select检测其中的socket实例是否发送数据(是否活动)
+client_out = []
+queue_dic = {}
+print('等待连接....')
+while True:
+    read, write, error = select.select(client_in, client_out, client_in)
+    # 第一个参数代表要监测的socket，第二个参数用于用于监控和接受要发送的数据，第三个表示要select检测是否异常的socket
+    # 返回3个列表，分别存储发送数据的socket,要接受数据的socket,出现异常的socket
+    try:
+        print(read,error)
+        for r in read:
+            if r == server: #如果是sever有活动,说明有新的连接接入.
+                conn, addr = server.accept()
+                print('有客户端登入:',addr)
+                client_in.append(conn)
+                queue_dic[conn] = queue.Queue() #为实例创建要接受数据的队列
+            else: #说明客户端在发送数据
+                data = r.recv(1024)
+                if data:
+                    print(data.decode())
+                    queue_dic[r].put(data) #将要转发给客户端的数据存入字典中
+                    client_out.append(r)   #在下一次循环时让select返回这个socket到write列表中
+                else:
+                    if r in client_out:
+                        client_out.remove(r)
+                    queue_dic.pop(r)
+                    client_in.remove(r)
+                    print('客户端已断开')
+                    r.close()
+
+        for w in write: #处理要接受数据的socket
+            client_data = queue_dic[w].get()
+            w.send(client_data.decode().upper().encode())
+            if queue_dic[w].qsize() == 0:
+                client_out.remove(w)
+
+        for e in error:  #找到异常的socket，并将其移出观测列表和数据列表
+            if e in client_out:
+                client_out.remove(e)
+            queue_dic.pop(e)
+            client_in.remove(e)
+    except ConnectionResetError:
+        for e in read:
+            if e in client_out:
+                client_out.remove(e)
+            queue_dic.pop(e)
+            client_in.remove(e)
+
+        print('客户端强制中断了连接!')
+```
+
+#### `select`效率不高，在python上还有一个模块`selector`,是对`select`,`poll`,`epoll`的上层封装，默认使用的是`epoll`
+```python
+#Downtiser
+import selectors #对epoll的封装，默认使用epoll,在windows上由于不支持epoll，会使用select
+import socket
+
+sel = selectors.DefaultSelector() #类似于select.select()
+
+
+def accept(sock, mask):
+    conn, addr = sock.accept()  # 创建socket连接
+    print('mask>>>',mask)
+    print('accepted', conn, 'from', addr)
+    conn.setblocking(False)
+    sel.register(conn, selectors.EVENT_READ, read)   #新链接注册回调函数为read
+
+
+def read(conn, mask):
+    data = conn.recv(1024)
+    if data:
+        print(data.decode())
+        conn.send(data)
+    else:
+        print('closing', conn)
+        sel.unregister(conn)
+        conn.close()
+
+
+server = socket.socket()
+server.bind(('localhost', 6080))
+server.listen(100)
+server.setblocking(False)
+sel.register(server, selectors.EVENT_READ, accept)  #当server端有socket连入时就执行accept函数
+
+while True:
+    events = sel.select()   # 默认为阻塞，当有活动时，就继续执行
+    for key, mask in events:
+        callback = key.data  #callback就是accept
+        callback(key.fileobj, mask)  #key.fileobj是文件句柄
+```
