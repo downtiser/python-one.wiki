@@ -79,5 +79,53 @@ print(r.get('name').decode())
     * sadd:`sadd set1 noob` 往指定集合中添加成员
     * scard:`scard set1`获取指定集合中成员的个数
     * smembers:`smembers set1`获取指定集合中所有成员
-    * 
+    * sdiff: `sdiff set set1`比较几个集合，获取他们的差集,即不同的元素
+    * sdiffstore:`sdiffstore set2 set set1` 第一个集合存储后面集合的差集
+    * sinter:`sinter set set1`获取两个集合的交集并返回
+    * sinterstore:`sinterstore set3 set set1` 第一个集合存储后面集合的交集
+    * sismember:`sismember set1 downtiser`返回一个集合中指定成员的个数
+    * smove:`smove set set1 要移动的成员`将一个成员从一个集合移动到另一个集合
+    * srandmember:`srandmember set 2` 随机获取一个集合中的指定个数成员
+    * sremv:`sremv set noob`移除集合中的指定值
+    * sunion:`sunion set set1`获取几个集合的并集
+    * sunionstore:同前几个store
+    * sscan:`SSCAN set 0  match *o* `查找指定集合中所有中间含有o的成员
+* 有序集合z:每个值对应一个score,score越低，权值越高，就排在越前面
+    * zadd:`zadd z1 10 downtiser 8 noob 5 idiot 2 pig`往一个集合中添加value，并根据输入的score排序，score必须是数字,如果value已经存在，则会根据输入的score重新排序
+    * zcard；`zcard z1`统计集合中值的个数
+    * zrange:`zrange z1 0 -1`获取指定集合中指定下标范围内的值，如果在末尾加上withscores参数，则会一起返回score
+    * zcount:`zcount z1 5 8` 统计集合中指定分数范围内的value的个数
+    * zincrby:`zincrby z1 downtiser -8` 让某个集合中的指定value的score增加指定值
+    * zrank：`zrank z1 downtiser`获取某个值依据其score在集合中的排名
+    * zscore:`zscore z1 downtiser`获取某个值的分数
+    * zremrangebyrank:`zremrangebyrank z1 2 4` 移除指定集合内指定排名范围内的值
+    * zremrangebyscore:`zremrangebyscore z1 5 9` 移除指定集合内指定分数范围内的值
+    * zinterstore: `zinterstore z3 2 z1 z2`获取指定个数个集合的交集，并将交集的value的在原集合的score相加，在放入值z3指定集合中
+    * zunionstore: 跟上一条类似，只不过是取并集
+    * zscan：跟列表的类似
+* 其他常用操作:
+    * del:'del key'从数据库中删除指定key（可多个）
+    * exists:`exists key`检查指定的key是否存在
+    * expire:`expire key 失效时间`指定在多少时间后该key失效
+    * rename:`rename oldkey newkey`将指定key重命名为新的key
+    * move:`move key db_id`将某个key移动到指定的数据库下，如果目标数据库已有该key,就不移动,redis默认有编号为0-15的数据库,可以通过修改配置文件更改
+    * select:`select db_id`进入指定数据库
+    * type:`type set`查看指定key的类型
+* 管道：redis-py默认在执行每次请求都会创建（连接池申请连接）和断开（归还连接池）一次连接操作，如果想要在一次请求中指定多个命令，则可以使用pipline实现一次请求指定多个命令，并且默认情况下一次pipline 是原子性操作。  
+```python
+#Downtiser
+import redis, time
+pool = redis.ConnectionPool(host='192.168.10.30', port=6379,db=3,password='gu996080')
+r = redis.Redis(connection_pool=pool)
+pipe = r.pipeline(transaction=True) #设置管道，True则自动执行命令
+
+pipe.set('name','downtiser')
+time.sleep(15) #此时去数据库中查找，name是空的
+pipe.set('age',20)
+pipe.execute()#一次性执行任务,再去查找，两个key都有值了
+```
+
+
+    
+
     
