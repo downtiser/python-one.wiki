@@ -4,7 +4,7 @@
 #Downtiser
 # 消息发送方
 import pika
-credentials = pika.PlainCredentials('downtiser', 'gu996080')  #身份认证信息
+credentials = pika.PlainCredentials('downtiser', '密码')  #身份认证信息
 connection = pika.BlockingConnection(pika.ConnectionParameters('localhost', virtual_host= '/', credentials = credentials))
 #端口号默认5672,是rabbitmq服务的端口,此时建立了一个socket
 channel = connection.channel() #声明一个管道，数据传输在这个管道内进行
@@ -22,7 +22,7 @@ connection.close() #消息传输完毕，关闭socket
 ```python
 #Downtiser
 import pika
-credentials = pika.PlainCredentials('downtiser', 'gu996080')
+credentials = pika.PlainCredentials('downtiser', '密码')
 conn = pika.BlockingConnection(pika.ConnectionParameters('localhost', virtual_host= '/', credentials = credentials)) #创建连接
 channel = conn.channel() #建立管道
 
@@ -46,7 +46,7 @@ channel.start_consuming() #开始接受消息,能持续接受消息，接收不�
 ```python
 #Downtiser
 import pika, time
-credentials = pika.PlainCredentials('downtiser', 'gu996080')
+credentials = pika.PlainCredentials('downtiser', '密码')
 conn = pika.BlockingConnection(pika.ConnectionParameters('localhost', virtual_host= '/', credentials = credentials)) #创建连接
 channel = conn.channel() #建立管道
 
@@ -77,7 +77,7 @@ channel.start_consuming() #开始接受消息,能持续接受消息，接收不�
 #Downtiser
 # 消息发送方
 import pika
-credentials = pika.PlainCredentials('downtiser', 'gu996080')
+credentials = pika.PlainCredentials('downtiser', '密码')
 connection = pika.BlockingConnection(pika.ConnectionParameters('localhost', virtual_host= '/', credentials = credentials))
 channel = connection.channel()
 
@@ -97,7 +97,7 @@ connection.close()
 ```python
 #Downtiser
 import pika, time
-credentials = pika.PlainCredentials('downtiser', 'gu996080')
+credentials = pika.PlainCredentials('downtiser', '密码')
 conn = pika.BlockingConnection(pika.ConnectionParameters('localhost', virtual_host= '/', credentials = credentials)) #创建连接
 channel = conn.channel() #建立管道
 
@@ -125,7 +125,7 @@ channel.start_consuming()
 ```python
 #Downtiser
 import pika, time
-credentials = pika.PlainCredentials('downtiser', 'gu996080')
+credentials = pika.PlainCredentials('downtiser', '密码')
 conn = pika.BlockingConnection(pika.ConnectionParameters('localhost', virtual_host= '/', credentials = credentials)) #创建连接
 channel = conn.channel() 
 
@@ -159,7 +159,7 @@ channel.start_consuming()
 #Downtiser
 import pika
 
-credentials = pika.PlainCredentials('downtiser', 'gu996080')
+credentials = pika.PlainCredentials('downtiser', '密码')
 conection = pika.BlockingConnection(pika.ConnectionParameters('localhost',virtual_host='/', credentials=credentials))
 channel = conection.channel()
 channel.exchange_declare(exchange='broadcast', exchange_type='fanout') #声明一个转发器和其类型
@@ -174,7 +174,7 @@ conection.close()
 #Downtiser
 import pika
 
-credential = pika.PlainCredentials('downtiser', 'gu996080')
+credential = pika.PlainCredentials('downtiser', '密码')
 
 connection = pika.BlockingConnection(pika.ConnectionParameters('localhost',virtual_host='/',credentials=credential))
 
@@ -200,7 +200,7 @@ channel.start_consuming()
 ```python
 #Downtiser
 import pika, sys
-credential = pika.PlainCredentials('downtiser', 'gu996080')
+credential = pika.PlainCredentials('downtiser', '密码')
 connection = pika.BlockingConnection(pika.ConnectionParameters('localhost', virtual_host='/', credentials=credential))
 channel = connection.channel()
 channel.exchange_declare(exchange='direct_type', exchange_type='direct')
@@ -218,7 +218,7 @@ connection.close()
 ```python
 #Downtiser
 import pika, sys
-credential = pika.PlainCredentials('downtiser', 'gu996080')
+credential = pika.PlainCredentials('downtiser', '密码')
 connection = pika.BlockingConnection(pika.ConnectionParameters('localhost', virtual_host='/', credentials=credential))
 channel = connection.channel()
 channel.exchange_declare(exchange='direct_type', exchange_type='direct')
@@ -245,3 +245,106 @@ channel.basic_consume(callback,
 channel.start_consuming()
 ```
 #### topic型exchange:代码跟direct型几乎一样，只是在声明exchange时将类型改为topic.主要区别在接收方可以使用*,#通配符作为关键字绑定exchange匹配消息，如`*.info`表示匹配以.info结尾的消息，`apache.*`表示以apache.开头的消息,`#`表示匹配所有信息.
+
+### Remote procedure call(RPC)：远程过程调用。有时候发布方向订阅方发送一条消息后还期望订阅方能将处理消息后的结果返回,这时候就需要用到RPC.下面两段代码实现客户端向服务器端发送一个整数，服务器端判断该整数是否为fisher number,并将结果返回给客户端,实现双向通信
+* sever端:  
+```python
+#Downtiser
+import pika
+
+credential = pika.PlainCredentials('downtiser', '密码')
+connection = pika.BlockingConnection(pika.ConnectionParameters('localhost', virtual_host='/', credentials=credential))
+channel = connection.channel()
+channel.queue_declare('rpc_queue')
+
+def fisher_number(n):
+    multipliers = []
+    i = 2
+    while i <= n / 2:
+        if n % i == 0:
+            multipliers.append(i)
+        i += 1
+
+    multipliers.append(n)
+    sum = 1
+    for multiplier in multipliers:
+        sum *= multiplier
+
+    if sum == n ** 3:
+        for i, item in enumerate(multipliers):
+            multipliers[i] = str(item)
+        res = '%s is a fisher number: '%n+'*'.join(multipliers)+'='+'%s^3' % n
+        return res
+    else:
+        return '%s is not a fisher number'%n
+
+def on_request(channel, method, properties, body):
+    print('有客户访问!')
+    n = int(body)
+    res = fisher_number(n)
+    channel.basic_publish(exchange='',
+                          routing_key=properties.reply_to,  #接受客户端随请求一同发送过来的接受结果的队列
+                          properties=pika.BasicProperties(
+                              correlation_id=properties.correlation_id
+                              #将客户的请求时发送的唯一id标识符再发回给客户端确认，确保客户端收到的是所需的结果
+                          ),
+                          body=res
+                          )
+    channel.basic_ack(delivery_tag=method.delivery_tag)
+
+
+if __name__ == '__main__' :
+    channel.basic_consume(on_request,
+                          queue= 'rpc_queue'
+                          )
+    print('等待客户端请求.....')
+    channel.start_consuming()
+```  
+*  clinet端  
+```python
+#Downtiser
+import pika
+import uuid
+class ClientRPC(object):
+    def __init__(self):
+        self.__credential = pika.PlainCredentials('downtiser', '密码')
+        self.connection = pika.BlockingConnection(pika.ConnectionParameters(
+            'localhost',
+            virtual_host='/',
+            credentials=self.__credential
+        )
+        )
+        self.channel = self.connection.channel()
+        self.random_queue = self.channel.queue_declare(exclusive=True)
+        self.queue_name = self.random_queue.method.queue
+        self.channel.basic_consume(
+            self.get_res,
+            queue=self.queue_name
+        )
+    def get_res(self, channel, method, properties, body):
+        if properties.correlation_id == self.correlation_id:  #如果服务器端发送的标识符和本地一致，可以确定得到正确的结果
+            self.response = body.decode()
+    def judge_fisher(self, n):
+        self.response = None
+        self.correlation_id = str(uuid.uuid4())  #获取标识符
+        self.channel.basic_publish(
+            exchange='',
+            routing_key='rpc_queue',
+            properties=pika.BasicProperties(
+                reply_to=self.queue_name, #告诉服务端将结果放到哪个队列中
+                correlation_id=self.correlation_id  #发送唯一标识符
+            ),
+            body=str(n)
+        )
+        print('waiting for result....')
+        while self.response == None:
+            self.connection.process_data_events() #不阻塞的接受消息
+        print('Done!')
+        print(self.response)
+
+if __name__ == '__main__':
+    rpc_client_obj = ClientRPC()
+    while True:
+        n = input('please input a number you want to judge>>>')
+        rpc_client_obj.judge_fisher(int(n))
+```
