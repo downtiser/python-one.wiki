@@ -123,7 +123,53 @@ pipe.set('name','downtiser')
 time.sleep(15) #此时去数据库中查找，name是空的
 pipe.set('age',20)
 pipe.execute()#一次性执行任务,再去查找，两个key都有值了
+```  
+* 用redis实现和RabbitMQ类似的发布与订阅的功能:
+    * 首先先对发布方和订阅方进行类封装:  
+```python
+#Downtiser
+import redis
+
+class redis_handler(object):
+    def __init__(self):
+        self.__conn = redis.Redis('192.168.10.30', db=2, password='gu996080') #连接数据库
+        self.pub_channel = '168.5' #指明发送消息的通道
+        self.sub_channel = '168.5'
+    def pub(self, message_from_publisher):
+        self.__conn.publish(self.pub_channel, message_from_publisher)  #指明发布消息的通道和要发送的消息
+
+    def sub(self):
+        pub = self.__conn.pubsub()  #生成发布/订阅实例，通过这个实例，可以收听指定频道并接受消息
+        pub.subscribe(self.sub_channel)  #订阅指定频道
+        pub.parse_response()   #解析收到的消息，在正式接受消息前，要先接收一条来自发布方的确认消息。
+        return pub
+
 ```
+    * 发布方:可以直接在命令行里用PUBLISH命令发布消息，也可用python模拟：  
+```python
+#Downtiser
+import redis
+from redis_mod.redis_class import redis_handler
+redis_obj = redis_handler()
+while True:
+    message = input('请输入想要发布的消息>>>')
+    redis_obj.pub(message)
+```
+    * 接受方: 可以在命令行用SUBSCRIBE命令接受多个频道的消息，也可用python模拟:  
+```python
+#Downtiser
+import redis
+from redis_mod.redis_class import redis_handler
+redis_obj = redis_handler()
+subscriber = redis_obj.sub()
+print('----开始接受消息----')
+while True:
+    message_list = subscriber.parse_response() #开始接受消息，如果没收到就阻塞,收到消息会将消息和频道等组成一个列表
+    print(message_list,message_list[-1].decode())
+```
+
+
+
 
 
     
