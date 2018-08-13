@@ -256,9 +256,29 @@ CREATE TABLE mytable(
     * alter添加索引：`alter table 表名 add unique 索引名(字段名(索引长度));`
     * alter删除：`alter table 表名 drop unique 索引名;`
     
+#### python操作MySQL:  
+```python
+#Downtiser
+import pymysql
+#建立链接
+conn = pymysql.connect(host='localhost',port=3306,user='root',passwd='gu996080',db='test')
+# 创建游标
+cursor = conn.cursor()
 
+affect_row = cursor.execute("select * from student;") #执行命令并返回受影响的行数
+print(affect_row)
+print(cursor.fetchone())  #取其中一条数据
+print(cursor.fetchmany(2)) #获取指定数量条数据
+print(cursor.fetchall()) #取剩下的所有数据
 
+stu_info = [('down',25,"2019-12-15", "Male"),
+            ('boom',35,"2017-6-15", "Female")
+            ]
+# 一次性执行多条命令
+#cursor.executemany('insert into student (name, age, register_date,gender) values(%s,%s,%s,%s)',stu_info)
 
+conn.commit() #提交修改，将结果保存到数据库中，其实是默认开启了事务
+```
     
 
 
