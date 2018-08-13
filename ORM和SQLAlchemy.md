@@ -132,5 +132,112 @@ res = session.query(User, Student).filter(User.name == Student.name).all()   #�
 # session.query(User).join(Student).all() 当两张表之间有外键关联时可以这样连表
 print(res)
 ```  
-* 添加外键关联:
+* 添加外键关联:  
+```python
+#Downtiser
+from sqlalchemy import create_engine,func
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import Integer, String, Date, CHAR, Column, ForeignKey #导入外键类
+from  sqlalchemy.orm import sessionmaker, relationship #导入建立外键关系类
+engine = create_engine('mysql+mysqlconnector://root:gu996080@localhost/test2', encoding='utf-8')
+Basic = declarative_base()
+class Student(Basic):
+    __tablename__ = 'student'
+    id = Column(Integer, primary_key=True)
+    name = Column(String(32), nullable=False)
+    age = Column(Integer, nullable=False)
+    register_date = Column(Date, nullable=False)
+    def __repr__(self): #调用print打印对象时,将生成对象的指定属性以字符串形式返回
+        return "<%s %s %s %s>"%(self.id, self.name, self.age,self.register_date)
 
+class StudentRecord(Basic):
+    __tablename__ = 'record'
+    id = Column(Integer, primary_key=True)
+    day = Column(Integer, nullable=False)
+    statue = Column(String(32), nullable=False, default='Yes')
+    student_id = Column(Integer, ForeignKey('student.id'), nullable=False)   #建立外键
+    student = relationship('Student', backref='my_study_record')
+    # 相当于 session.query(Student).filter(StudentRecord.student_id==Student.id).first(),生成一个临时的数据对象，该对象能够调用与之关联的Student表的内容
+    # 建立外键关联，StudentRecord可以通过student字段反查Student表的内容，设置backref使得Student表中的数据实例
+    # 可以通过backref设置的字段反查StudentRecord表的内容
+    def __repr__(self):
+        return '<name:%s day:%s statue:%s>'%(self.student.name, self.day, self.statue)
+
+# Basic.metadata.create_all(engine)
+
+# stu1 = Student(name='downtiser', age=20, register_date='2018-8-13')
+# stu2 = Student(name='downtiseme', age=22, register_date='2018-8-14')
+# stu3 = Student(name='noob', age=25, register_date='2018-7-14')
+# stu4 = Student(name='idiot', age=22, register_date='2018-8-17')
+#
+# record1 = StudentRecord(day=1,statue='Yes',student_id=1)
+# record2 = StudentRecord(day=2,statue='Yes',student_id=1)
+# record3 = StudentRecord(day=3,statue='No',student_id=1)
+# record4 = StudentRecord(day=1,statue='Yes',student_id=2)
+# record5 = StudentRecord(day=1,statue='Yes',student_id=3)
+# record6 = StudentRecord(day=1,statue='No',student_id=4)
+session_class = sessionmaker()
+session = session_class(bind=engine)
+# session.add_all([stu1,stu2,stu3,stu4,record1,record2,record3,record4,record5,record6]) #一次性添加
+# session.commit()
+stu = session.query(Student).filter(Student.name=='downtiser').first()
+print(stu.my_study_record)
+```  
+应该注意的是，通过relationship建立的外键关联仅存在于内存中，并不真实存在于数据库中，只有通过查找等方法返回一个数据实例后，才能通过这个实例的关联实例来查找对应表的数据，而在实例生成之前，这个关联实例并不能去查找与之关联的表的数据，诸如`query(StudentRecord).filter(StudentRecord.student.name=='downtiser').first()`这样在实例生成过程中就去调用关联实例的方法都是错误的，简而言之，关联实例是临时的.
+
+#### 添加一对多外键关联:  
+```python
+#Downtiser
+from sqlalchemy import create_engine,func
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import Integer, String, Date, CHAR, Column, ForeignKey #导入外键类
+from  sqlalchemy.orm import sessionmaker, relationship #导入建立外键关系类
+engine = create_engine('mysql+mysqlconnector://root:gu996080@localhost/test2', encoding='utf-8')
+Basic = declarative_base()
+
+class Customer(Basic):
+    __tablename__ = 'customer'
+    id = Column(Integer, primary_key=True)
+    name = Column(String(32), nullable=False)
+    bill_address_id = Column(Integer,ForeignKey('address.id'),nullable=False)
+    package_address_id = Column(Integer, ForeignKey('address.id'),nullable=False)
+    bill_address = relationship('Address',foreign_keys=[bill_address_id]) #要指定与之关联的外键
+    package_address = relationship('Address',foreign_keys=[package_address_id])
+    def __repr__(self):
+        return 'name:[%s] bill_address:[st:%s city:%s prov:%s] package_address:[st:%s city:%s prov:%s]'%(self.name,
+                                                                              self.bill_address.street,
+                                                                              self.bill_address.city,
+                                                                              self.bill_address.province,
+                                                                              self.package_address.street,
+                                                                              self.package_address.city,
+                                                                              self.package_address.province
+                                                                              )
+
+
+class Address(Basic):
+    __tablename__ = 'address'
+    id = Column(Integer,primary_key=True)
+    street = Column(String(64), nullable=False)
+    city = Column(String(64), nullable=False)
+    province = Column(String(64), nullable=False)
+
+    def __repr__(self):
+        return 'Province:[%s] City:[%s] Street:[%s]'%(self.province, self.city, self.street)
+
+# Basic.metadata.create_all(engine)
+session_class = sessionmaker()
+session = session_class(bind=engine)
+
+
+# a1 = Address(street='no1000',city='hangzhou',province='zhejiang')
+# a2 = Address(street='no1001',city='wenzhou',province='zhejiang')
+# a3 = Address(street='no1002',city='Beijing',province='Beijing')
+# session.add_all([a1, a2, a3,])
+# c1 = Customer(name='downtiser',bill_address=a1, package_address=a2)
+# c2 = Customer(name='downtiseme',bill_address=a2, package_address=a3)
+# c3 = Customer(name='noob',bill_address=a3, package_address=a1)
+# session.add_all([c1,c2,c3])
+# session.commit()
+c = session.query(Customer).filter(Customer.name=='downtiser').first()
+print(c)
+```
