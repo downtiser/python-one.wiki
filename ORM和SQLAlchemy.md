@@ -32,7 +32,7 @@ session.add(user_obj2)
 
 session.commit() #将数据提交
 ```
-* 查找及修改数据:  
+* 查找及修改删除数据:  
 ```python
 #Downtiser
 import sqlalchemy
@@ -60,6 +60,7 @@ res = session.query(User).filter_by(id=2).all() #查找filter_by(相当于where)
 res2 = session.query(User).filter(User.id<3).filter(User.name=='downtiser').all() # 可以用filter()进行多条件判断,注意等于要用'=='
 res3 = session.query(User).filter(User.name.in_(['idiot', 'loser', 'noob'])).first()  #可以从指定范围中过滤,注意：MySQL不区分大小写
 counter = session.query(User).filter(User.name.in_(['noob', 'idiot', 'downtiser'])).count()  #统计匹配到的数据量
+session.query(User).filter(User.name=='lol').delete()  #删除匹配到的数据
 print(res,)
 print(res2)
 print(res3)
@@ -69,3 +70,32 @@ print(counter)
 session.rollback()  #若进行回滚，则之前修改的数据都不会写入
 session.commit()
 ```
+* 分组及统计：  
+```python
+#Downtiser
+import sqlalchemy
+from sqlalchemy import create_engine, func #导入函数
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import Column, Integer, String, CHAR, Date
+from sqlalchemy.orm import sessionmaker
+engine = create_engine('mysql+mysqlconnector://root:gu996080@localhost/test', encoding='utf-8',)
+
+Basic = declarative_base()
+
+class Student(Basic):  #映射数据库中的同名表
+    __tablename__ = 'student'
+    id = Column(Integer, primary_key=True)
+    name = Column(CHAR(32), nullable=False)
+    age = Column(Integer, nullable=False)
+    register_date = Column(Date, nullable=False)
+    gender = Column(CHAR(32), nullable=False)
+    def __repr__(self):
+        return "<%s %s %s %s %s>"%(self.id, self.name, self.age,self.register_date, self.gender)
+
+Session_class = sessionmaker()
+session = Session_class(bind=engine)
+res = session.query(Student.age, func.count('*')).group_by(Student.age).all()
+# group_by()进行分组，同时调用func.count()聚合函数对每组数据量进行统计
+print(res)
+```
+
