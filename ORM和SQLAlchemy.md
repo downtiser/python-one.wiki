@@ -241,3 +241,60 @@ session = session_class(bind=engine)
 c = session.query(Customer).filter(Customer.name=='downtiser').first()
 print(c)
 ```
+#### 建立多对多外键：
+```python
+#Downtiser
+from sqlalchemy import create_engine,Table
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import Integer, String, Date, CHAR, Column, ForeignKey #导入外键类
+from  sqlalchemy.orm import sessionmaker, relationship #导入建立外键关系类
+engine = create_engine('mysql+mysqlconnector://root:gu996080@localhost/test2', encoding='utf-8')
+Basic = declarative_base()
+
+book_2_author = Table('books_2_authors',Basic.metadata,
+            Column('author_id',Integer,ForeignKey('authors.id')),
+            Column('book_id', Integer, ForeignKey('books.id'))
+)  #建立关联两个表的复合外键表
+
+class Author(Basic):
+    __tablename__ = 'authors'
+    id = Column(Integer,primary_key=True)
+    name = Column(String(32), nullable=False)
+    books = relationship('Book', secondary=book_2_author, backref='authors') #secondary指定多对多外键中转表
+
+    def __repr__(self):
+        return 'name:[%s]'%(self.name)
+
+class Book(Basic):
+    __tablename__ = 'books'
+    id = Column(Integer,primary_key=True)
+    pub_date = Column(Date, nullable=False)
+    name = Column(String(32), nullable=False)
+
+    def __repr__(self):
+        return 'book_name:[%s] pub_date:[%s]'%(self.name, self.pub_date)
+
+#Basic.metadata.create_all(engine)
+# a1 = Author(name='downtiser')
+# a2 = Author(name='noob')
+# a3 = Author(name='idiot')
+#
+# b1 = Book(pub_date = '2018-8-13', name='the_book1')
+# b2 = Book(pub_date = '2018-8-15', name='the_book2')
+# b3 = Book(pub_date = '2018-7-15', name='the_book3')
+#
+# a1.books=[b1,b2,b3]  #对a1建立多个外键
+# a2.books=[b1,b3]
+# a3.books=[b2,b3]
+#
+session_class = sessionmaker()
+session = session_class(bind=engine)
+#session.add_all([a1,a2,a3,b1,b2,b3])
+
+author_obj = session.query(Author).filter(Author.name=='downtiser').first()
+print(author_obj.name,author_obj.books)
+book_obj = session.query(Book).filter(Book.name=='the_book2').first()
+print(book_obj.name,book_obj.authors)
+#session.commit()
+```
+#### 当进行操作`a1.books=[b1,b2,b3]`时，一开始建立的多对多外键表会自动添加三行数据`1 1`,`1 2`,`1 3`,其中前一个值是与之建立外键的`author_id`,后一个值是与之建立外键的`book_id`,每次在`authors`表中通过关系实例`books`查询指定作者名下的书籍时，实际上是到多对多外键表中匹配`author_id`为指定作者id的几行数据，并返回每行数据的`book_id`，然后到`books`表中匹配对应id的数据，当通过查询得到的`Author`实例调用其下的`books`关系实例时，就会将前面在`books`表中匹配到的数据实例返回，在查询得到的`Book`实例中也可以通过调用在`Author`中建立外键关系时`backref`指定的关系实例`auhors`来返回`authors`表中的多个数据.其实是用两个一对多外键实现了建立多对多外键关系。
