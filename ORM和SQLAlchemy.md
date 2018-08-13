@@ -98,4 +98,39 @@ res = session.query(Student.age, func.count('*')).group_by(Student.age).all()
 # group_by()进行分组，同时调用func.count()聚合函数对每组数据量进行统计
 print(res)
 ```
+* 连表：
+```python
+#Downtiser
+from sqlalchemy import create_engine, func
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import Column, Integer, String, CHAR, Date
+from sqlalchemy.orm import sessionmaker
+engine = create_engine('mysql+mysqlconnector://root:gu996080@localhost/test', encoding='utf-8',)
+
+Basic = declarative_base()
+class User(Basic):
+    __tablename__ = 'user1'
+    id = Column(Integer, primary_key=True)
+    name = Column(String(32))
+    password = Column(String(64))
+    def __repr__(self):  #将返回值转成指定格式
+        return "<ID:[%s] Name:[%s] password:[%s]>"%(self.id, self.name, self.password)
+
+class Student(Basic):
+    __tablename__ = 'student'
+    id = Column(Integer, primary_key=True)
+    name = Column(CHAR(32), nullable=False)
+    age = Column(Integer, nullable=False)
+    register_date = Column(Date, nullable=False)
+    gender = Column(CHAR(32), nullable=False)
+    def __repr__(self):
+        return "<%s %s %s %s %s>"%(self.id, self.name, self.age,self.register_date, self.gender)
+
+Session_class = sessionmaker()
+session = Session_class(bind=engine)
+res = session.query(User, Student).filter(User.name == Student.name).all()   #按照匹配条件进行连表
+# session.query(User).join(Student).all() 当两张表之间有外键关联时可以这样连表
+print(res)
+```  
+* 添加外键关联:
 
