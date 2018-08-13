@@ -8,7 +8,7 @@
 * `desc 表;` 显示表的结构
 * `select * from 表;` 显示表中数据 末尾加上\G可以使数据以列的形式展示，增加可读性,注意此时就不用加分号
 * `select User from user;` 查看当前有哪些用户
-* `create user 'downtiser'@'%' identified by 'gu996080';` 创建一个用户并指定密码和能够登录的主机
+* `create user 'downtiser'@'%' identified by '123456';` 创建一个用户并指定密码和能够登录的主机
 * `grant all on test.* to 'downtiser'@'%' with grant option;` 给指定用户授权，其中all 代表拥有SELECT, INSERT, UPDATE, DELETE, CREATE, DROP 所有权限, to 后面指定用户，@ 后指定登录主机,'%' 代表所有主机, identified by 后面是用户密码 
 * `show grant for downtiser;` 显示某个用户的权限
 * `drop database test;` 删除一个数据库
@@ -220,7 +220,42 @@
 | NULL |    5 |
 | NULL |    6 |
 +------+------+
+```  
+##### MySQL事务：用于处理操作量大，复杂度高的数据。如果对某一个表中的某一个数据进行处理会涉及到对其他很多相关数据的修改，这些操作就构成一个事务。MySQL中只有使用Innodb引擎的数据库才能启用事务
+* 事务需满足的四个条件：
+    1. 原子性：一组事务要么成功，要么撤回
+    2. 稳定性：有非法数据（外键约束等），事务撤回
+    3. 隔离性：事务独立运行，一个事务处理后的结果影响了其他事务，那么其他事务会撤回。
+    4. 可靠性：如果软硬件崩溃，InnoDB数据表驱动会利用日志文件重构修改。
+* 操作事务：
+    1. `begin;`开启一个事务
+    2. 进行指定的操作，如插入数据，修改数据等
+    3. `rollback;`如果操作有误，就进行回滚，相当于取消事务
+    4. `commit;`确认操作无误后提交事务
+
+### 索引：通过对某一个字段建立索引，通过某种算法，使得在查找大量数据时检索的速度大大增加，但另一方面会降低表的更新速度。索引分为单列索引和组合索引。单列索引，即一个索引只包含单个列，一个表可以有多个单列索引，但这不是组合索引。组合索引，即一个索引包含多个列。
+#### 普通索引：
+* `show index from student;`查看一张表中的索引
+* 创建（删除）索引：
+    * `create index 索引名 on 表名(字段名(索引长度));` 例如`create index name_index on student(name(32));`索引长度最好不要超过字段值的长度。
+    * `drop index 索引名 on 表名;`删除索引
+* 修改表结构添加（删除）索引：
+    * `alter table 表名 add index 索引名(字段名(索引长度));`添加索引
+    * `alter table 表名 drop index 索引名;`删除索引
+* 创建表时添加索引：
 ```
+CREATE TABLE mytable( 
+  ID INT NOT NULL,  
+  username VARCHAR(16) NOT NULL, 
+  INDEX [indexName] (username(length)) 
+  );  
+```
+#### 唯一索引：索引列的值必须唯一
+    * 创建索引：`create unique index 索引名 on 表名(字段名(索引长度));`
+    * 删除索引: `drop unique index 索引名 on 表名(字段名(索引长度));`
+    * alter添加索引：`alter table 表名 add unique 索引名(字段名(索引长度));`
+    * alter删除：`alter table 表名 drop unique 索引名;`
+    
 
 
 
