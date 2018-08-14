@@ -192,7 +192,7 @@ from sqlalchemy import create_engine,func
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy import Integer, String, Date, CHAR, Column, ForeignKey #导入外键类
 from  sqlalchemy.orm import sessionmaker, relationship #导入建立外键关系类
-engine = create_engine('mysql+mysqlconnector://root:gu996080@localhost/test2', encoding='utf-8')
+engine = create_engine('mysql+mysqlconnector://root:gu996080@localhost/test2?charset=utf8', encoding='utf-8')
 Basic = declarative_base()
 
 class Customer(Basic):
@@ -295,6 +295,13 @@ author_obj = session.query(Author).filter(Author.name=='downtiser').first()
 print(author_obj.name,author_obj.books)
 book_obj = session.query(Book).filter(Book.name=='the_book2').first()
 print(book_obj.name,book_obj.authors)
+#book_obj.authors.remove(author_obj) 可以直接移除关联数据而不必对中间表作修改，ORM可以自动对中间表做修改
+#author_obj.books.append(book_obj)
+#author_obj.books.remove(book_obj)
+
+# session.delete(author_obj) 也可以直接删除数据
 #session.commit()
 ```
 #### 当进行操作`a1.books=[b1,b2,b3]`时，一开始建立的多对多外键表会自动添加三行数据`1 1`,`1 2`,`1 3`,其中前一个值是与之建立外键的`author_id`,后一个值是与之建立外键的`book_id`,每次在`authors`表中通过关系实例`books`查询指定作者名下的书籍时，实际上是到多对多外键表中匹配`author_id`为指定作者id的几行数据，并返回每行数据的`book_id`，然后到`books`表中匹配对应id的数据，当通过查询得到的`Author`实例调用其下的`books`关系实例时，就会将前面在`books`表中匹配到的数据实例返回，在查询得到的`Book`实例中也可以通过调用在`Author`中建立外键关系时`backref`指定的关系实例`auhors`来返回`authors`表中的多个数据.其实是用两个一对多外键实现了建立多对多外键关系。
+#### 当使用原生sql语句对多对多外键关联表进行删改时，要先到中间表中移除有关数据，才能到原表中移除数据，很不方便，而通过QRM,对中间表的修改将交由ORM来处理，极大提高了操作数据库的便利.
+#### 如果要让ORM支持建立中文数据，需要在建立链接引擎时在写配置参数时在末尾加上`?charset=utf8`:  `engine = create_engine('mysql+mysqlconnector://root:gu996080@localhost/test2?charset=utf8', encoding='utf-8')`
