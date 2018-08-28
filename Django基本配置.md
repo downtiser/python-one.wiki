@@ -31,4 +31,4 @@ TEMPLATES = [
     },
 ]
 ```
-5. 
+5. 去settings下将MIDDLEWARE下的django.middleware.csrf.CsrfViewMiddleware一行注释
