@@ -1,0 +1,32 @@
+#### Djnago 处理提交数据
+* 对于接受复选框的多个值，通过`request.POST.getlist('name')`来获取指定name的复选内容，返回一个列表,对于上传文件，首先要在form标签中添加属性`enctype="multipart/form-data"`,在对应的函数中，通过`obj = request.FILES.get('name')`获取相应的文件对象，通过`obj.name`获取文件名,`for i in obj.chunks`迭代文件中的内容
+
+#### Django FBV & CBV
+* FBV: Function Base Views, 即对于用户的请求通过函数来处理
+* CBV: Classs Base Views, 即对于用户的请求通过相应的类来处理, 在urls中,通过`path('page/', views.YourClass.as_view)`绑定对应的类,
+在类中，定义相应的方法来处理不同类型的请求,能够处理以下几种请求:`http_method_names = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace']`,定义类时要继承django.views中的View类, 实际上是通过反射实现的
+```python
+from django.views import View
+class Home(View): #要继承View这个类
+    def dispatch(self, request, *args, **kwargs): #父类中的方法，通过反射实现调用子类中的方法
+        #继承并定制重构父类中的dispatch
+        print('begin')
+        res = super(Home, self).dispatch(request, *args, **kwargs)
+        return res
+
+    def get(self, request): #以get方式请求时执行此方法
+        print(request.method)
+        return render(request, 'home.html')
+
+    def post(self, request): #以post方式请求时执行此方法
+        print(request.method)
+        return render(request, 'home.html')
+```
+#### 模板语言中循环字典:
+* `{% for key in dict.keys %}`循环键
+* `{% for key in dict.values %}`循环值
+* `{% for key,value in dict.items %}`循环键值对
+
+#### url正则匹配
+* `re_path('detail-(\d+)/', views.Detail.as_view())`,匹配所有`detail-数字`的url,且动态的数字会被当做参数传入到关联的函数或类中,在函数或类中用`*args`接受参数，组成一个列表
+* 分组匹配:`re_path('detail-(?P<nid>\d+)-(?P<uid>\d+)/', views.Detail.as_view())`,此时第一个数字会传给nid这个参数，第二个数字会传给uid这个参数,格式为:`(?P<arg>....)`,函数或类中用`**kwargs`接受，组成一个字典
