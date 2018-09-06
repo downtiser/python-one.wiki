@@ -30,3 +30,39 @@ class Home(View): #要继承View这个类
 #### url正则匹配
 * `re_path('detail-(\d+)/', views.Detail.as_view())`,匹配所有`detail-数字`的url,且动态的数字会被当做参数传入到关联的函数或类中,在函数或类中用`*args`接受参数，组成一个列表
 * 分组匹配:`re_path('detail-(?P<nid>\d+)-(?P<uid>\d+)/', views.Detail.as_view())`,此时第一个数字会传给nid这个参数，第二个数字会传给uid这个参数,格式为:`(?P<arg>....)`,函数或类中用`**kwargs`接受，组成一个字典
+
+#### path中的name：对url路由关系进行命名，可根据此名称在模板中直接引用url
+* `re_path('^detail-(?P<uid>\d+)/', views.Detail.as_view(), name='detail')`, 在模板语言中通过`{% url 'detail' 123 %}`来引用该url的静态部分，即`detail-`，动态部分123需要手动添加,也可以以`uid=123`来传入
+* `{{ request.path_info }}`可以获取当前url，包括动态部分
+
+#### 通过name反向获取url:利用导入的reverse函数，可通过name和必要的参数生成特点url
+```python
+from django.urls import reverse
+path = reverse(''detail) #静态url
+path = reverse('detail', args=(uid, )) #针对detail-(\d+)/ 这种url
+path = reverse('detail', kwargs={'uid': uid}) #针对detail-(?P<nid>\d+)/这种url
+```
+
+#### url路由转发，如果一个工程内含多个APP，就需要对url进行分组转发，对于不同的APP拥有一套自己的url路由
+* 在工程目录下的urls中:
+```python
+from django.urls import path, re_path, include #要先导入include
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('myApp/', include('myApp.urls')) # app下的路由系统路径
+]
+```
+这样要访问该APP下的页面，就要以`myApp/....`这种形式访问,在APP目录下创建urls.py，并导入相应路径:
+```python
+from django.contrib import admin
+from django.urls import path, re_path, include
+from myApp import views
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('files/', views.files),
+    path('home/', views.Home.as_view()),
+    path('index/', views.Index.as_view()),
+    re_path('^detail-(?P<uid>\d+)/', views.Detail.as_view(), name='detail')
+]
+```
