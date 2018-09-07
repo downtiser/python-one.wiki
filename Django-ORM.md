@@ -247,3 +247,26 @@ AutoField(Field)
 * auto_now:更新记录时是否自动生成时间，注：只有通过特定的方法更新数据才会生效
     * `obj = models.UserInfo.filter(..).first() obj.user_name='lol' obj.save()`这样更新数据才会生效，用update不会生效
 * auto_now_add:创建时是否自动生成时间
+* choices: 用于在admin显示下拉框，避免连表查询，可以通过一个数字代表一个选项存储在数据库中
+```python
+role_choices = (
+(1, 'root'),
+(2, 'admin'),
+(3, 'normal')
+)
+IntergerField(choices = role_choices)
+``` 这样在数据库表中存储的是整型值，而在admin中显示的则是具体的内容
+* blank: 在admin中是否为空
+* verbose_name: 让admin中的选项显示中文
+* editable: admin中是否能被编辑
+* error_message: 在admin中输入不符合时，返回指定的值
+```
+CharField(error_message={})
+```
+* help_text:admin输入时提示指定的帮助信息
+* validators: 自定义验证机制,自己写正则表达式匹配输入
+
+#### 外键：
+* `f_key = models.ForeignKey("UserInfo", to_field='uid')` 第一个参数指定要关联的表，第二个参数指定要关联的字段
+* f_key代表的就是相关联的表对象，可以用.获取具体数据
+* f_key_id能够获取存储在数据库中的实际的值
