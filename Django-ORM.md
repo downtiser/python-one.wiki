@@ -235,6 +235,7 @@ AutoField(Field)
         - 二进制类型字段
 ```
 #### 字段参数
+* max_length: 最大字符长度
 * null:是否为空
 * default：默认值
 * primary_key:是否为主键
