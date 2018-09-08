@@ -1,5 +1,6 @@
 #### Djnago 处理提交数据
 * 对于接受复选框的多个值，通过`request.POST.getlist('name')`来获取指定name的复选内容，返回一个列表,对于上传文件，首先要在form标签中添加属性`enctype="multipart/form-data"`,在对应的函数中，通过`obj = request.FILES.get('name')`获取相应的文件对象，通过`obj.name`获取文件名,`for i in obj.chunks`迭代文件中的内容
+* request.path_info获取当前请求的url
 
 #### Django FBV & CBV
 * FBV: Function Base Views, 即对于用户的请求通过函数来处理
