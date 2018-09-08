@@ -4,7 +4,7 @@
 
 #### Django FBV & CBV
 * FBV: Function Base Views, 即对于用户的请求通过函数来处理
-* CBV: Classs Base Views, 即对于用户的请求通过相应的类来处理, 在urls中,通过`path('page/', views.YourClass.as_view)`绑定对应的类,
+* CBV: Class Base Views, 即对于用户的请求通过相应的类来处理, 在urls中,通过`path('page/', views.YourClass.as_view)`绑定对应的类,
 在类中，定义相应的方法来处理不同类型的请求,能够处理以下几种请求:`http_method_names = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace']`,定义类时要继承django.views中的View类, 实际上是通过反射实现的
 ```python
 from django.views import View
