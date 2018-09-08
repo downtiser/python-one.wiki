@@ -2,7 +2,7 @@
 
 #### cmd中`django-admin startproject xxxx`
 
-#### cmd进入工程文件夹中,开始服务:`python manage.py startserver 127.0.0.1:8000`
+#### cmd进入工程文件夹中,开始服务:`python manage.py runserver 127.0.0.1:8000`
 
 #### 工程目录下创建APP:`python manage.py startapp xxxx`
 
