@@ -68,16 +68,17 @@ res = models.UserInfo.objects.all() # 将每条记录作为一个对象，组成
 for obj in res:
     print(obj.user_name, obj.password) # 通过.来取出记录中的特点字段的数据
 ```
-* 筛选：用filter()进行筛选
+* 筛选：用filter()进行筛选，也可以传字典
 ```python
 res = models.UserInfo.objects.filter(user_name='root', password='lol152') 
+res = models.UserInfo.objects.filter(**dic)
 ```
-* 获取记录: `.first`获取列表中的第一个对象或者`models.UserInfo.objects.get(id=1)`获取指定对象，但这种方式如果不存在会报错
-* 删除：
+* 获取记录: `.first()`获取列表中的第一个对象或者`models.UserInfo.objects.get(id=1)`获取指定对象，但这种方式如果不存在会报错
+* delete删除：
 ```python
 models.UserInfo.objects.filter(id=5).delete()
 ```
-* 修改
+* update修改，也可以**dic传字典
 ```python
 models.UserInfo.objects.filter(id=5).update(password='pop221')
 ```
