@@ -76,6 +76,8 @@ for obj in res:
 ```python
 res = models.UserInfo.objects.filter(user_name='root', password='lol152') 
 res = models.UserInfo.objects.filter(**dic)
+models.UserInfo.objects.filter(id__gt=1) # 表示匹配id大于1的记录
+# 类似的双下划线有 __lt(小于), __gte(大于等于), __lte(小于等于)
 ```
 * 获取记录: `.first()`获取列表中的第一个对象或者`models.UserInfo.objects.get(id=1)`获取指定对象，但这种方式如果不存在会报错
 * delete删除：
