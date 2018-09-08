@@ -65,6 +65,10 @@ obj.save()
 * 查找所有记录
 ```python
 res = models.UserInfo.objects.all() # 将每条记录作为一个对象，组成一个列表返回
+res2 = models.UserInfo.objects.all().values("id", "user_name") #获取记录中指定字段的数据，组成一个字典存储在列表中返回
+# res2 -> [{'id':1, 'user_name': 'noob'}, {'id': 2, 'user_name': 'downtiser'}]
+res3 = models.UserInfo.objects.all().values_list("id", "user_name") #获取指定字段数据，组成元组存在列表中返回
+# res3 -> [(1, 'noob'), (2, 'downtiser')]
 for obj in res:
     print(obj.user_name, obj.password) # 通过.来取出记录中的特点字段的数据
 ```
@@ -267,7 +271,18 @@ IntergerField(choices = role_choices)
 * validators: 自定义验证机制,自己写正则表达式匹配输入
 
 #### 外键：
-* `f_key = models.ForeignKey("UserInfo", to_field='uid')` 第一个参数指定要关联的表，第二个参数指定要关联的字段
+* `f_key = models.ForeignKey(to="UserInfo", to_field='uid', on_delete='models.DO_NOTHING')` 第一个参数指定要关联的表，第二个参数指定要关联的字段, 第三个参数指定当删除相关联的表的数据被删除时执行的操作
+```
+ondelete = 
+- models.CASCADE，删除关联数据，与之关联也删除
+- models.DO_NOTHING，删除关联数据，引发错误IntegrityError 
+- models.PROTECT，删除关联数据，引发错误ProtectedError
+- models.SET_NULL，删除关联数据，与之关联的值设置为null（前提FK字段需要设置为可空）
+- models.SET_DEFAULT，删除关联数据，与之关联的值设置为默认值（前提FK字段需要设置默认值）
+- models.SET，删除关联数据，
+  a. 与之关联的值设置为指定值，设置：models.SET(值)
+  b. 与之关联的值设置为可执行对象的返回值，设置：models.SET(可执行对象)
+```
 * f_key代表的就是相关联的表对象，可以用.获取具体数据
 * f_key_id能够获取存储在数据库中的实际的值
 * 添加关联：`f_key_id=1` 或 `f_key=models.UserInfo.objects.filter(uid=1).first()`
