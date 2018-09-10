@@ -91,4 +91,5 @@ def ajax_submit(request):
         response_dict['error_msg'] = 'Server abnormal!'
     return HttpResponse(json.dumps(response_dict))
 ```
+* ajax提交数据还有一个简便的写法：`data: $('....').serialize()`会将匹配到的**form表单**的中的数据全部打包上传,这样不用一个个写数据了
 * ajax后台返回数据建议只用HTTPResponse,用其他返回可能出错
