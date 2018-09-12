@@ -27,5 +27,5 @@ obj.f_key.remove(2) # 表示移除1-2这样的一条记录
 obj.f_key.remove(*[1,2,3,4]) # 表示移除类似的四条记录
 obj.f_key.clear() # 表示清除所有和这个对象相关联的记录
 ```
-* 修改记录：obj.f_key.set([3,5,7]) # 
+* 修改记录：obj.f_key.set([3,5,7]) # 表示将跟1有关的记录替换为1-3, 1-5, 1-7, 数据库中和1有关的记录只剩下这些
 * 获取记录:obj.f_key.all() obj.f_key.filter() obj.f_key.filter()f.irst(), 注意，拿到的都是与之关联的表的对象,而不是第三张表的对象
