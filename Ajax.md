@@ -13,7 +13,7 @@ $('#ajax_submit').click(function () {
                     },
                     success: function (data) {
                         if (data === 'OK') {
-                            location.reload() //刷新页面
+                            location.reload() //刷新页面 location.href = '/index/' 进行跳转
                         } else {
                             alert(data)
                         }
