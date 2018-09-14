@@ -34,7 +34,7 @@ class Home(View): #要继承View这个类
 #### 通过name反向获取url:利用导入的reverse函数，可通过name和必要的参数生成特点url
 ```python
 from django.urls import reverse
-path = reverse(''detail) #静态url
+path = reverse('detail') #静态url
 path = reverse('detail', args=(uid, )) #针对detail-(\d+)/ 这种url
 path = reverse('detail', kwargs={'uid': uid}) #针对detail-(?P<nid>\d+)/这种url
 ```
@@ -61,4 +61,40 @@ urlpatterns = [
     path('index/', views.Index.as_view()),
     re_path('^detail-(?P<uid>\d+)/', views.Detail.as_view(), name='detail')
 ]
+```
+#### url默认值,如果在url中传入参数,例如`path('url_test/', views.url_test, {'user': 'root'})`,每次访问url时都会将`user='root'`,作为参数传入view函数,所以定义view函数时要接受参数:`def url_test(request, user):....`
+
+#### url命名空间:当两个url都指向两个APP，且这两个APP的分路由的某个url具有相同的name时,在对应的函数中进行反解url时会出现冲突，所以可以给url添加命名空间namespace用于标识url
+* 总路由:
+```python
+urlpatterns = [
+    path('space_a/', include(('app01.urls', 'app01'), namespace='space_a')), #注意添加namespace属性时，include的第一个参数要传入一个元组，包括分路由的模块名和应用名, 或者在分路由模块中添加变量 app_name = 应用名
+    path('space_b/', include(('app02.urls', 'app02'), namespace='space_b'))
+]
+```
+* 分路由a:
+```python
+urlpatterns = [
+    path('index/', views.index_a, name='space')
+]
+* 分路由b:
+```python
+urlpatterns = [
+    path('index/', views.index_b, name='space')
+]
+```
+* 视图函数
+```python
+def index_a(request):
+    url_a = reverse('space_a:space')  # 返回通过namespace为space_a的路由url
+    print(url_a)
+    return HttpResponse('Index')
+def index_b(request):
+    url_b = reverse('space_b:space')  # 返回通过namespace为space_b的路由url
+    print(url_b)
+    return HttpResponse('Index')
+```
+* 模板语言
+```
+{% url space_a:space %}
 ```
