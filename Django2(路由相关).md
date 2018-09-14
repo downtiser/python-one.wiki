@@ -23,11 +23,6 @@ class Home(View): #要继承View这个类
         print(request.method)
         return render(request, 'home.html')
 ```
-#### 模板语言中循环字典:
-* `{% for key in dict.keys %}`循环键
-* `{% for key in dict.values %}`循环值
-* `{% for key,value in dict.items %}`循环键值对
-
 #### url正则匹配
 * `re_path('detail-(\d+)/', views.Detail.as_view())`,匹配所有`detail-数字`的url,且动态的数字会被当做参数传入到关联的函数或类中,在函数或类中用`*args`接受参数，组成一个列表
 * 分组匹配:`re_path('detail-(?P<nid>\d+)-(?P<uid>\d+)/', views.Detail.as_view())`,此时第一个数字会传给nid这个参数，第二个数字会传给uid这个参数,格式为:`(?P<arg>....)`,函数或类中用`**kwargs`接受，组成一个字典
